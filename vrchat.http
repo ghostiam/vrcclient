@@ -1,0 +1,73 @@
+### Auth.
+# @no-cookie-jar
+GET https://api.vrchat.cloud/api/1/auth/user
+Authorization: Basic {{login}} {{password}}
+Content-Type: application/json
+User-Agent: VRCClient-Go/APIDOC
+
+> {%
+  let cookies = response.headers.valuesOf("set-cookie")
+  // find "auth" cookie
+  cookies = cookies.filter(cookie => cookie.startsWith("auth="))
+  cookies = cookies.map(cookie => cookie.split(";")[0])
+  // store first.
+  client.global.set("auth_cookie", cookies[0])
+%}
+
+### 2FA verify.
+# @no-cookie-jar
+POST https://api.vrchat.cloud/api/1/auth/twofactorauth/totp/verify
+Content-Type: application/json
+User-Agent: VRCClient-Go/APIDOC
+Cookie: {{auth_cookie}}
+
+{"code":"000000"}
+
+> {%
+  let cookies = response.headers.valuesOf("set-cookie")
+  // find "auth" cookie
+  cookies = cookies.filter(cookie => cookie.startsWith("twoFactorAuth="))
+  cookies = cookies.map(cookie => cookie.split(";")[0])
+  // store first.
+  client.global.set("twoFactorAuth_cookie", cookies[0])
+%}
+
+### Check auth.
+# @no-cookie-jar
+GET https://api.vrchat.cloud/api/1/auth
+Content-Type: application/json
+User-Agent: VRCClient-Go/APIDOC
+Cookie: {{auth_cookie}}
+Cookie: {{twoFactorAuth_cookie}}
+
+### Search groups
+GET https://api.vrchat.cloud/api/1/groups?n=5&query=Cat
+Content-Type: application/json
+User-Agent: VRCClient-Go/APIDOC
+Cookie: {{auth_cookie}}
+Cookie: {{twoFactorAuth_cookie}}
+
+### Get group.
+# @no-cookie-jar
+GET https://api.vrchat.cloud/api/1/groups/grp_33d3fab1-5abd-49c1-b94b-ecd889a2e472
+Content-Type: application/json
+User-Agent: VRCClient-Go/APIDOC
+Cookie: {{auth_cookie}}
+Cookie: {{twoFactorAuth_cookie}}
+
+### Get group events.
+# @no-cookie-jar
+GET https://api.vrchat.cloud/api/1/calendar/grp_33d3fab1-5abd-49c1-b94b-ecd889a2e472
+Content-Type: application/json
+User-Agent: VRCClient-Go/APIDOC
+Cookie: {{auth_cookie}}
+Cookie: {{twoFactorAuth_cookie}}
+
+### Get group posts.
+# @no-cookie-jar
+GET https://api.vrchat.cloud/api/1/groups/grp_33d3fab1-5abd-49c1-b94b-ecd889a2e472/posts?n=10&offset=0&publicOnly=true
+Content-Type: application/json
+User-Agent: VRCClient-Go/APIDOC
+Cookie: {{auth_cookie}}
+
+

@@ -1,0 +1,96 @@
+{
+  "nodes": {
+    "flake-utils": {
+      "inputs": {
+        "systems": "systems"
+      },
+      "locked": {
+        "lastModified": 1731533236,
+        "narHash": "sha256-l0KFg5HjrsfsO/JpG+r7fRrqm12kzFHyUHqHCVpMMbI=",
+        "owner": "numtide",
+        "repo": "flake-utils",
+        "rev": "11707dc2f618dd54ca8739b309ec4fc024de578b",
+        "type": "github"
+      },
+      "original": {
+        "owner": "numtide",
+        "repo": "flake-utils",
+        "type": "github"
+      }
+    },
+    "go-enum": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1757942714,
+        "narHash": "sha256-Gf0ssJ+W7LNrw383a41HDjgC7rLuwhlI/e9YokOfFxc=",
+        "owner": "abice",
+        "repo": "go-enum",
+        "rev": "27c4a19469e3deb7ea3638831d56947f9c8f3927",
+        "type": "github"
+      },
+      "original": {
+        "owner": "abice",
+        "repo": "go-enum",
+        "type": "github"
+      }
+    },
+    "golangci-lint": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1758480793,
+        "narHash": "sha256-7dHr7cd+yYofIb+yR2kKfj0k0onLH2W/YuxNor7zPeo=",
+        "owner": "golangci",
+        "repo": "golangci-lint",
+        "rev": "ff63786c30d6c2926f99d677ab2ecf089e9390ad",
+        "type": "github"
+      },
+      "original": {
+        "owner": "golangci",
+        "ref": "v2.5.0",
+        "repo": "golangci-lint",
+        "type": "github"
+      }
+    },
+    "nixpkgs": {
+      "locked": {
+        "lastModified": 1755027561,
+        "narHash": "sha256-IVft239Bc8p8Dtvf7UAACMG5P3ZV+3/aO28gXpGtMXI=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "005433b926e16227259a1843015b5b2b7f7d1fc3",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "ref": "nixos-unstable",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
+    "root": {
+      "inputs": {
+        "flake-utils": "flake-utils",
+        "go-enum": "go-enum",
+        "golangci-lint": "golangci-lint",
+        "nixpkgs": "nixpkgs"
+      }
+    },
+    "systems": {
+      "locked": {
+        "lastModified": 1681028828,
+        "narHash": "sha256-Vy1rq5AaRuLzOxct8nz4T6wlgyUR7zLU309k9mBC768=",
+        "owner": "nix-systems",
+        "repo": "default",
+        "rev": "da67096a3b9bf56a91d16901293e51ba5b49a27e",
+        "type": "github"
+      },
+      "original": {
+        "owner": "nix-systems",
+        "repo": "default",
+        "type": "github"
+      }
+    }
+  },
+  "root": "root",
+  "version": 7
+}

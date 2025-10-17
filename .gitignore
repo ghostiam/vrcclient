@@ -1,0 +1,4 @@
+.idea/
+.go/
+http-client.private.env.json
+.nix_bash_history
