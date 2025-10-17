@@ -37,33 +37,29 @@ func TestClient(t *testing.T) {
 	ghServer := os.Getenv("GITHUB_SERVER_URL")
 	ghRepo := os.Getenv("GITHUB_REPOSITORY")
 
-	info := "dev"
-	if ghSha != "" {
-		info = ghSha
-	}
+	version := "dev"
 	if ghServer != "" && ghRepo != "" {
-		info = ghServer + "/" + ghRepo + "@" + info
+		version = ghServer + "/" + ghRepo + "@" + ghSha
 	}
-	userAgent := "VRCClient-Go/" + info + " (contact: " + contactEmail + ")"
 
-	t.Log("UserAgent:", userAgent)
+	t.Log("Version:", version)
 
 	ctx := t.Context()
 
-	c := New(WithUserAgent(userAgent))
-	ac := c.RestoreAuth(authCookie, twoFACookie)
+	c := New(WithIdentify("VRCClient-Go-Test", version, contactEmail))
+	ac := c.RestoreAuth(AuthData{AuthCookie: authCookie, TwoFACookie: twoFACookie})
 
-	// ac, err := c.AuthWith2FA(t.Context(), UserPass{
+	// ac, err := c.AuthWith2Fa(t.Context(), UserPass{
 	// 	Username: "",
 	// 	Password: "",
 	// },
 	// 	"",
 	// )
 	// require.NoError(t, err)
-	// authCookie, twoFACookie := ac.GetAuthCookies()
-	// require.NotEmpty(t, authCookie)
-	// require.NotEmpty(t, twoFACookie)
-	// t.Log(authCookie, twoFACookie)
+	// authData := ac.GetAuthData()
+	// require.NotEmpty(t, authData.AuthCookie)
+	// require.NotEmpty(t, authData.TwoFACookie)
+	// t.Log(authData)
 
 	ok, err := ac.CheckAuth(ctx)
 	require.NoError(t, err)

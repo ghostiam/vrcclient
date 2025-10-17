@@ -22,6 +22,11 @@ func (e *HTTPError) Error() string {
 	return fmt.Sprintf("%d: %s", e.Code, e.Body)
 }
 
+type AuthData struct {
+	AuthCookie  string `json:"auth_cookie" yaml:"auth_cookie"`
+	TwoFACookie string `json:"two_fa_cookie" yaml:"two_fa_cookie"`
+}
+
 type Client struct {
 	client    *http.Client
 	userAgent string
@@ -42,8 +47,7 @@ func New(opts ...Option) *Client {
 	return c
 }
 
-// TODO: split this into two functions.
-func (c *Client) AuthWith2FA(ctx context.Context, auth UserPass, totpCode string) (*ClientAuth, error) {
+func (c *Client) AuthWith2Fa(ctx context.Context, auth UserPass, totpCode string) (*ClientAuth, error) {
 	authCookie, err := c.auth(ctx, auth)
 	if err != nil {
 		return nil, fmt.Errorf("auth: %w", err)
@@ -55,18 +59,22 @@ func (c *Client) AuthWith2FA(ctx context.Context, auth UserPass, totpCode string
 	}
 
 	return &ClientAuth{
-		c:           c,
-		authCookie:  authCookie,
-		twoFACookie: twoFACookie,
+		c:        c,
+		authData: AuthData{AuthCookie: authCookie, TwoFACookie: twoFACookie},
 	}, nil
 }
 
-func (c *Client) RestoreAuth(authCookie, twoFACookie string) *ClientAuth {
-	return &ClientAuth{
-		c:           c,
-		authCookie:  authCookie,
-		twoFACookie: twoFACookie,
+func (c *Client) AuthWith2FaSecret(ctx context.Context, auth UserPass, totpSecret string) (*ClientAuth, error) {
+	totpCode, err := generateTotp(totpSecret)
+	if err != nil {
+		return nil, fmt.Errorf("totp: %w", err)
 	}
+
+	return c.AuthWith2Fa(ctx, auth, totpCode)
+}
+
+func (c *Client) RestoreAuth(a AuthData) *ClientAuth {
+	return &ClientAuth{c: c, authData: a}
 }
 
 func (c *Client) do(req *http.Request, checkStatus bool) (*http.Response, error) {
@@ -174,14 +182,12 @@ func (c *Client) auth2fa(ctx context.Context, authCookie, totpCode string) (stri
 }
 
 type ClientAuth struct {
-	c           *Client
-	authCookie  string
-	twoFACookie string
+	c        *Client
+	authData AuthData
 }
 
-//nolint:nonamedreturns
-func (c *ClientAuth) GetAuthCookies() (authCookie, twoFACookie string) {
-	return c.authCookie, c.twoFACookie
+func (c *ClientAuth) GetAuthData() AuthData {
+	return c.authData
 }
 
 func (c *ClientAuth) CheckAuth(ctx context.Context) (bool, error) {
@@ -194,7 +200,7 @@ func (c *ClientAuth) CheckAuth(ctx context.Context) (bool, error) {
 	if err != nil {
 		return false, fmt.Errorf("request: %w", err)
 	}
-	req.Header.Add("Cookie", "auth="+c.authCookie)
+	req.Header.Add("Cookie", "auth="+c.authData.AuthCookie)
 
 	resp, err := c.c.do(req, false)
 	if err != nil {
@@ -412,8 +418,8 @@ func (c *ClientAuth) doAndDecode(req *http.Request, v any) error {
 }
 
 func (c *ClientAuth) do(req *http.Request) (*http.Response, error) {
-	req.Header.Set("Cookie", "auth="+c.authCookie)
-	req.Header.Add("Cookie", "twoFactorAuth="+c.twoFACookie)
+	req.Header.Set("Cookie", "auth="+c.authData.AuthCookie)
+	req.Header.Add("Cookie", "twoFactorAuth="+c.authData.TwoFACookie)
 
 	return c.c.do(req, true)
 }
