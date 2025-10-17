@@ -33,7 +33,7 @@ type Client struct {
 	baseURL   string
 }
 
-func New(opts ...Option) *Client {
+func New(opts ...Option) (*Client, error) {
 	c := &Client{
 		client:    &http.Client{Timeout: 15 * time.Second},
 		userAgent: "",
@@ -44,7 +44,11 @@ func New(opts ...Option) *Client {
 		opt(c)
 	}
 
-	return c
+	if c.userAgent == "" {
+		return nil, errors.New("WithIdentify() option is required") //nolint:err113
+	}
+
+	return c, nil
 }
 
 func (c *Client) AuthWith2Fa(ctx context.Context, username, password, totpCode string) (*ClientAuth, error) {

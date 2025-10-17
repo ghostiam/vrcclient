@@ -46,7 +46,9 @@ func TestClient(t *testing.T) {
 
 	ctx := t.Context()
 
-	c := New(WithIdentify("VRCClient-Go-Test", version, contactEmail))
+	c, err := New(WithIdentify("VRCClient-Go-Test", version, contactEmail))
+	require.NoError(t, err)
+
 	ac := c.RestoreAuth(AuthData{AuthCookie: authCookie, TwoFACookie: twoFACookie})
 
 	// ac, err := c.AuthWith2FaSecret(t.Context(), username, password, "totpSecret)
