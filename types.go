@@ -7,23 +7,68 @@ import (
 	"time"
 )
 
-type UserPass struct {
-	Username string
-	Password string
+type fixable interface {
+	fix()
+}
+
+type UserBadge struct {
+	AssignedAt       time.Time `json:"assignedAt"`
+	BadgeDescription string    `json:"badgeDescription"`
+	BadgeID          string    `json:"badgeId"`
+	BadgeImageURL    string    `json:"badgeImageUrl"`
+	BadgeName        string    `json:"badgeName"`
+	Hidden           bool      `json:"hidden"`
+	Showcased        bool      `json:"showcased"`
+	UpdatedAt        time.Time `json:"updatedAt"`
 }
 
 type User struct {
-	Bio         string   `json:"bio"`
-	BioLinks    []string `json:"bioLinks"`
-	DateJoined  string   `json:"date_joined"`
-	DisplayName string   `json:"displayName"`
-	ID          string   `json:"id"`
-	Username    string   `json:"username"`
+	AgeVerificationStatus          string       `json:"ageVerificationStatus"`
+	AgeVerified                    bool         `json:"ageVerified"`
+	AllowAvatarCopying             bool         `json:"allowAvatarCopying"`
+	Badges                         []*UserBadge `json:"badges"`
+	Bio                            string       `json:"bio"`
+	BioLinks                       []string     `json:"bioLinks"`
+	CurrentAvatarImageURL          string       `json:"currentAvatarImageUrl"`
+	CurrentAvatarThumbnailImageURL string       `json:"currentAvatarThumbnailImageUrl"`
+	CurrentAvatarTags              []string     `json:"currentAvatarTags"`
+	DateJoined                     string       `json:"date_joined"`
+	DeveloperType                  string       `json:"developerType"`
+	DisplayName                    string       `json:"displayName"`
+	FriendKey                      string       `json:"friendKey"`
+	FriendRequestStatus            string       `json:"friendRequestStatus"`
+	ID                             string       `json:"id"`
+	InstanceID                     string       `json:"instanceId"`
+	IsFriend                       bool         `json:"isFriend"`
+	LastActivity                   string       `json:"last_activity"`
+	LastLogin                      string       `json:"last_login"`
+	LastMobile                     string       `json:"last_mobile"`
+	LastPlatform                   string       `json:"last_platform"`
+	Location                       string       `json:"location"`
+	Note                           string       `json:"note"`
+	Platform                       string       `json:"platform"`
+	ProfilePicOverride             string       `json:"profilePicOverride"`
+	ProfilePicOverrideThumbnail    string       `json:"profilePicOverrideThumbnail"`
+	Pronouns                       string       `json:"pronouns"`
+	State                          string       `json:"state"`
+	Status                         string       `json:"status"`
+	StatusDescription              string       `json:"statusDescription"`
+	Tags                           []string     `json:"tags"`
+	TravelingToInstance            string       `json:"travelingToInstance"`
+	TravelingToLocation            string       `json:"travelingToLocation"`
+	TravelingToWorld               string       `json:"travelingToWorld"`
+	UserIcon                       string       `json:"userIcon"`
+	Username                       string       `json:"username"`
+	WorldID                        string       `json:"worldId"`
 }
 
 func (u *User) fix() {
 	u.Bio = fixChars(u.Bio)
 	u.DisplayName = fixChars(u.DisplayName)
+	u.Location = fixChars(u.Location)
+	u.Note = fixChars(u.Note)
+	u.Pronouns = fixChars(u.Pronouns)
+	u.StatusDescription = fixChars(u.StatusDescription)
 }
 
 // Platform enum.
@@ -206,6 +251,14 @@ func (r *GroupResponse) fix() {
 	r.Rules = fixChars(r.Rules)
 }
 
+type GroupSearchResponses []*GroupSearchResponse
+
+func (r GroupSearchResponses) fix() {
+	for i := range r {
+		r[i].fix()
+	}
+}
+
 type GroupSearchResponse struct {
 	BannerID         *string   `json:"bannerId"`
 	BannerURL        string    `json:"bannerUrl"`
@@ -369,6 +422,14 @@ type NotificationResponse struct {
 	Text    string `json:"text"`
 	TextKey string `json:"textKey"`
 	Type    string `json:"type"`
+}
+
+type Notifications []*Notification
+
+func (n Notifications) fix() {
+	for i := range n {
+		n[i].fix()
+	}
 }
 
 type Notification struct {

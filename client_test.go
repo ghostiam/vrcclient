@@ -49,12 +49,7 @@ func TestClient(t *testing.T) {
 	c := New(WithIdentify("VRCClient-Go-Test", version, contactEmail))
 	ac := c.RestoreAuth(AuthData{AuthCookie: authCookie, TwoFACookie: twoFACookie})
 
-	// ac, err := c.AuthWith2Fa(t.Context(), UserPass{
-	// 	Username: "",
-	// 	Password: "",
-	// },
-	// 	"",
-	// )
+	// ac, err := c.AuthWith2FaSecret(t.Context(), username, password, "totpSecret)
 	// require.NoError(t, err)
 	// authData := ac.GetAuthData()
 	// require.NotEmpty(t, authData.AuthCookie)

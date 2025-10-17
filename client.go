@@ -47,8 +47,8 @@ func New(opts ...Option) *Client {
 	return c
 }
 
-func (c *Client) AuthWith2Fa(ctx context.Context, auth UserPass, totpCode string) (*ClientAuth, error) {
-	authCookie, err := c.auth(ctx, auth)
+func (c *Client) AuthWith2Fa(ctx context.Context, username, password, totpCode string) (*ClientAuth, error) {
+	authCookie, err := c.auth(ctx, username, password)
 	if err != nil {
 		return nil, fmt.Errorf("auth: %w", err)
 	}
@@ -64,13 +64,13 @@ func (c *Client) AuthWith2Fa(ctx context.Context, auth UserPass, totpCode string
 	}, nil
 }
 
-func (c *Client) AuthWith2FaSecret(ctx context.Context, auth UserPass, totpSecret string) (*ClientAuth, error) {
+func (c *Client) AuthWith2FaSecret(ctx context.Context, username, password, totpSecret string) (*ClientAuth, error) {
 	totpCode, err := generateTotp(totpSecret)
 	if err != nil {
 		return nil, fmt.Errorf("totp: %w", err)
 	}
 
-	return c.AuthWith2Fa(ctx, auth, totpCode)
+	return c.AuthWith2Fa(ctx, username, password, totpCode)
 }
 
 func (c *Client) RestoreAuth(a AuthData) *ClientAuth {
@@ -104,7 +104,7 @@ func (c *Client) do(req *http.Request, checkStatus bool) (*http.Response, error)
 	return resp, nil
 }
 
-func (c *Client) auth(ctx context.Context, auth UserPass) (string, error) {
+func (c *Client) auth(ctx context.Context, username, password string) (string, error) {
 	u, err := url.JoinPath(c.baseURL, "/auth/user")
 	if err != nil {
 		return "", fmt.Errorf("join path: %w", err)
@@ -115,7 +115,7 @@ func (c *Client) auth(ctx context.Context, auth UserPass) (string, error) {
 		return "", fmt.Errorf("request: %w", err)
 	}
 
-	req.SetBasicAuth(auth.Username, auth.Password)
+	req.SetBasicAuth(username, password)
 
 	resp, err := c.do(req, true)
 	if err != nil {
@@ -214,199 +214,116 @@ func (c *ClientAuth) CheckAuth(ctx context.Context) (bool, error) {
 }
 
 func (c *ClientAuth) CurrentUser(ctx context.Context) (*User, error) {
-	u, err := url.JoinPath(c.c.baseURL, "/auth/user")
-	if err != nil {
-		return nil, fmt.Errorf("join path: %w", err)
-	}
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, http.NoBody)
-	if err != nil {
-		return nil, fmt.Errorf("request: %w", err)
-	}
-
+	path := "/auth/user"
 	var response User
-	err = c.doAndDecode(req, &response)
+	err := c.doRequest(ctx, http.MethodGet, path, nil, http.NoBody, &response)
 	if err != nil {
-		return nil, fmt.Errorf("do: %w", err)
+		return nil, err
 	}
-
-	response.fix()
 
 	return &response, nil
 }
 
 func (c *ClientAuth) Group(ctx context.Context, groupID string) (*GroupResponse, error) {
-	u, err := url.JoinPath(c.c.baseURL, "/groups/"+groupID)
-	if err != nil {
-		return nil, fmt.Errorf("join path: %w", err)
-	}
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, http.NoBody)
-	if err != nil {
-		return nil, fmt.Errorf("request: %w", err)
-	}
-
+	path := "/groups/" + groupID
 	var response GroupResponse
-	err = c.doAndDecode(req, &response)
+	err := c.doRequest(ctx, http.MethodGet, path, nil, http.NoBody, &response)
 	if err != nil {
-		return nil, fmt.Errorf("do: %w", err)
+		return nil, err
 	}
-
-	response.fix()
 
 	return &response, nil
 }
 
-func (c *ClientAuth) GroupSearch(ctx context.Context, name string, count int) ([]*GroupSearchResponse, error) {
-	u, err := url.JoinPath(c.c.baseURL, "/groups")
+func (c *ClientAuth) GroupSearch(ctx context.Context, name string, count int) (GroupSearchResponses, error) {
+	path := "/groups"
+
+	query := make(url.Values)
+	query.Set("query", name)
+	query.Set("n", strconv.Itoa(count))
+
+	var response GroupSearchResponses
+	err := c.doRequest(ctx, http.MethodGet, path, query, http.NoBody, &response)
 	if err != nil {
-		return nil, fmt.Errorf("join path: %w", err)
-	}
-
-	values := make(url.Values)
-	values.Set("query", name)
-	values.Set("n", strconv.Itoa(count))
-	u += "?" + values.Encode()
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, http.NoBody)
-	if err != nil {
-		return nil, fmt.Errorf("request: %w", err)
-	}
-
-	// Group search does not work with custom UserAgent.
-	req.Header.Set("User-Agent", c.c.userAgent)
-
-	var response []*GroupSearchResponse
-	err = c.doAndDecode(req, &response)
-	if err != nil {
-		return nil, fmt.Errorf("do: %w", err)
-	}
-
-	for i := range response {
-		response[i].fix()
+		return nil, err
 	}
 
 	return response, nil
 }
 
 func (c *ClientAuth) GroupCalendar(ctx context.Context, groupID string) (*GroupCalendarResponse, error) {
-	u, err := url.JoinPath(c.c.baseURL, "/calendar/"+groupID)
-	if err != nil {
-		return nil, fmt.Errorf("join path: %w", err)
-	}
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, http.NoBody)
-	if err != nil {
-		return nil, fmt.Errorf("request: %w", err)
-	}
+	path := "/calendar/" + groupID
 
 	var response GroupCalendarResponse
-	err = c.doAndDecode(req, &response)
+	err := c.doRequest(ctx, http.MethodGet, path, nil, http.NoBody, &response)
 	if err != nil {
-		return nil, fmt.Errorf("do: %w", err)
+		return nil, err
 	}
-
-	response.fix()
 
 	return &response, nil
 }
 
 func (c *ClientAuth) GroupPosts(ctx context.Context, groupID string, count, offset int) (*GroupPostsResponse, error) {
-	u, err := url.JoinPath(c.c.baseURL, "/groups/"+groupID+"/posts")
-	if err != nil {
-		return nil, fmt.Errorf("join path: %w", err)
-	}
+	path := "/groups/" + groupID + "/posts"
 
-	values := make(url.Values)
-	values.Set("n", strconv.Itoa(count))
-	values.Set("offset", strconv.Itoa(offset))
-	u += "?" + values.Encode()
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, http.NoBody)
-	if err != nil {
-		return nil, fmt.Errorf("request: %w", err)
-	}
+	query := make(url.Values)
+	query.Set("n", strconv.Itoa(count))
+	query.Set("offset", strconv.Itoa(offset))
 
 	var response GroupPostsResponse
-	err = c.doAndDecode(req, &response)
+	err := c.doRequest(ctx, http.MethodGet, path, query, http.NoBody, &response)
 	if err != nil {
-		return nil, fmt.Errorf("do: %w", err)
+		return nil, err
 	}
-
-	response.fix()
 
 	return &response, nil
 }
 
-func (c *ClientAuth) Notifications(ctx context.Context) ([]*Notification, error) {
-	u, err := url.JoinPath(c.c.baseURL, "/notifications")
-	if err != nil {
-		return nil, fmt.Errorf("join path: %w", err)
-	}
+func (c *ClientAuth) Notifications(ctx context.Context) (Notifications, error) {
+	path := "/notifications"
 
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, http.NoBody)
+	var response Notifications
+	err := c.doRequest(ctx, http.MethodGet, path, nil, http.NoBody, &response)
 	if err != nil {
-		return nil, fmt.Errorf("request: %w", err)
-	}
-
-	var response []*Notification
-	err = c.doAndDecode(req, &response)
-	if err != nil {
-		return nil, fmt.Errorf("do: %w", err)
-	}
-
-	for i := range response {
-		response[i].fix()
+		return nil, err
 	}
 
 	return response, nil
 }
 
 func (c *ClientAuth) DeleteNotification(ctx context.Context, notificationID string) error {
-	u, err := url.JoinPath(c.c.baseURL, "/notifications/"+notificationID+"/respond")
-	if err != nil {
-		return fmt.Errorf("join path: %w", err)
-	}
+	path := "/notifications/" + notificationID + "/respond"
 
 	const data = `{"responseType":"delete","responseData":""}`
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, u, strings.NewReader(data))
-	if err != nil {
-		return fmt.Errorf("request: %w", err)
-	}
-
-	req.Header.Set("Content-Type", "application/json")
-
-	resp, err := c.do(req)
-	if err != nil {
-		return fmt.Errorf("do: %w", err)
-	}
-	_ = resp.Body.Close()
-
-	return nil
+	return c.doRequest(ctx, http.MethodPost, path, nil, strings.NewReader(data), nil)
 }
 
 func (c *ClientAuth) ClearNotification(ctx context.Context) error {
-	u, err := url.JoinPath(c.c.baseURL, "/notifications")
+	path := "/notifications"
+
+	return c.doRequest(ctx, http.MethodDelete, path, nil, http.NoBody, nil)
+}
+
+func (c *ClientAuth) doRequest(
+	ctx context.Context, method, path string, query url.Values, body io.Reader, response fixable,
+) error {
+	u, err := url.JoinPath(c.c.baseURL, path)
 	if err != nil {
 		return fmt.Errorf("join path: %w", err)
 	}
+	if query != nil {
+		u += "?" + query.Encode()
+	}
 
-	req, err := http.NewRequestWithContext(ctx, http.MethodDelete, u, http.NoBody)
+	req, err := http.NewRequestWithContext(ctx, method, u, body)
 	if err != nil {
 		return fmt.Errorf("request: %w", err)
 	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Cookie", "auth="+c.authData.AuthCookie)
+	req.Header.Add("Cookie", "twoFactorAuth="+c.authData.TwoFACookie)
 
-	resp, err := c.do(req)
-	if err != nil {
-		return fmt.Errorf("do: %w", err)
-	}
-	_ = resp.Body.Close()
-
-	return nil
-}
-
-func (c *ClientAuth) doAndDecode(req *http.Request, v any) error {
-	resp, err := c.do(req)
+	resp, err := c.c.do(req, true)
 	if err != nil {
 		return fmt.Errorf("do: %w", err)
 	}
@@ -414,12 +331,16 @@ func (c *ClientAuth) doAndDecode(req *http.Request, v any) error {
 		_ = resp.Body.Close()
 	}()
 
-	return json.NewDecoder(resp.Body).Decode(v) //nolint:wrapcheck
-}
+	if response == nil {
+		return nil
+	}
 
-func (c *ClientAuth) do(req *http.Request) (*http.Response, error) {
-	req.Header.Set("Cookie", "auth="+c.authData.AuthCookie)
-	req.Header.Add("Cookie", "twoFactorAuth="+c.authData.TwoFACookie)
+	err = json.NewDecoder(resp.Body).Decode(response)
+	if err != nil {
+		return fmt.Errorf("decode: %w", err)
+	}
 
-	return c.c.do(req, true)
+	response.fix()
+
+	return nil
 }
