@@ -43,7 +43,7 @@ type User struct {
 	LastActivity                   string       `json:"last_activity"`
 	LastLogin                      string       `json:"last_login"`
 	LastMobile                     string       `json:"last_mobile"`
-	LastPlatform                   string       `json:"last_platform"`
+	LastPlatform                   Platform     `json:"last_platform"`
 	Location                       string       `json:"location"`
 	Note                           string       `json:"note"`
 	Platform                       string       `json:"platform"`
@@ -67,6 +67,40 @@ func (u *User) fix() {
 	u.DisplayName = fixChars(u.DisplayName)
 	u.Location = fixChars(u.Location)
 	u.Note = fixChars(u.Note)
+	u.Pronouns = fixChars(u.Pronouns)
+	u.StatusDescription = fixChars(u.StatusDescription)
+}
+
+type UserSearchResponse []*UserSearch
+
+func (u UserSearchResponse) fix() {
+	for i := range u {
+		u[i].fix()
+	}
+}
+
+type UserSearch struct {
+	Bio                            string   `json:"bio"`
+	BioLinks                       []string `json:"bioLinks"`
+	CurrentAvatarImageURL          string   `json:"currentAvatarImageUrl"`
+	CurrentAvatarThumbnailImageURL string   `json:"currentAvatarThumbnailImageUrl"`
+	CurrentAvatarTags              []string `json:"currentAvatarTags"`
+	DeveloperType                  string   `json:"developerType"`
+	DisplayName                    string   `json:"displayName"`
+	ID                             string   `json:"id"`
+	IsFriend                       bool     `json:"isFriend"`
+	LastPlatform                   Platform `json:"last_platform"`
+	ProfilePicOverride             string   `json:"profilePicOverride"`
+	Pronouns                       string   `json:"pronouns"`
+	Status                         string   `json:"status"`
+	StatusDescription              string   `json:"statusDescription"`
+	Tags                           []string `json:"tags"`
+	UserIcon                       string   `json:"userIcon"`
+}
+
+func (u *UserSearch) fix() {
+	u.Bio = fixChars(u.Bio)
+	u.DisplayName = fixChars(u.DisplayName)
 	u.Pronouns = fixChars(u.Pronouns)
 	u.StatusDescription = fixChars(u.StatusDescription)
 }
@@ -220,13 +254,13 @@ func (c GroupCalendarCategory) Description() string {
 	return v[c]
 }
 
-type GroupResponse struct {
-	BannerID            *string    `json:"bannerId"`
+type Group struct {
+	BannerID            string     `json:"bannerId"`
 	BannerURL           string     `json:"bannerURL"`
 	CreatedAt           time.Time  `json:"createdAt"`
 	Description         string     `json:"description"`
 	Discriminator       string     `json:"discriminator"`
-	IconID              *string    `json:"iconId"`
+	IconID              string     `json:"iconId"`
 	IconURL             string     `json:"iconURL"`
 	ID                  string     `json:"id"`
 	IsVerified          bool       `json:"isVerified"`
@@ -245,27 +279,27 @@ type GroupResponse struct {
 	Tags                []string   `json:"tags"`
 }
 
-func (r *GroupResponse) fix() {
+func (r *Group) fix() {
 	r.Description = fixChars(r.Description)
 	r.Name = fixChars(r.Name)
 	r.Rules = fixChars(r.Rules)
 }
 
-type GroupSearchResponses []*GroupSearchResponse
+type GroupSearchResponse []*GroupSearch
 
-func (r GroupSearchResponses) fix() {
+func (r GroupSearchResponse) fix() {
 	for i := range r {
 		r[i].fix()
 	}
 }
 
-type GroupSearchResponse struct {
-	BannerID         *string   `json:"bannerId"`
+type GroupSearch struct {
+	BannerID         string    `json:"bannerId"`
 	BannerURL        string    `json:"bannerUrl"`
 	CreatedAt        time.Time `json:"createdAt"`
 	Description      string    `json:"description"`
 	Discriminator    string    `json:"discriminator"`
-	IconID           *string   `json:"iconId"`
+	IconID           string    `json:"iconId"`
 	IconURL          string    `json:"iconUrl"`
 	ID               string    `json:"id"`
 	IsSearchable     bool      `json:"isSearchable"`
@@ -278,16 +312,16 @@ type GroupSearchResponse struct {
 	Tags             []string  `json:"tags"`
 }
 
-func (r *GroupSearchResponse) fix() {
+func (r *GroupSearch) fix() {
 	r.Description = fixChars(r.Description)
 	r.Name = fixChars(r.Name)
 	r.Rules = fixChars(r.Rules)
 }
 
 type GroupCalendarResponse struct {
-	HasNext    bool                  `json:"hasNext"`
-	Results    []*GroupCalendarEntry `json:"results"`
-	TotalCount int                   `json:"totalCount"`
+	HasNext    bool             `json:"hasNext"`
+	Results    []*GroupCalendar `json:"results"`
+	TotalCount int              `json:"totalCount"`
 }
 
 func (r *GroupCalendarResponse) fix() {
@@ -296,7 +330,7 @@ func (r *GroupCalendarResponse) fix() {
 	}
 }
 
-type GroupCalendarEntry struct {
+type GroupCalendar struct {
 	ID                           string                `json:"id"`
 	AccessType                   string                `json:"accessType"`
 	Category                     GroupCalendarCategory `json:"category"`
@@ -308,7 +342,7 @@ type GroupCalendarEntry struct {
 	Featured                     bool                  `json:"featured"`
 	GuestEarlyJoinMinutes        int                   `json:"guestEarlyJoinMinutes"`
 	HostEarlyJoinMinutes         int                   `json:"hostEarlyJoinMinutes"`
-	ImageID                      *string               `json:"imageID"`
+	ImageID                      string                `json:"imageID"`
 	ImageURL                     string                `json:"imageURL"`
 	InterestedUserCount          int                   `json:"interestedUserCount"`
 	IsDraft                      bool                  `json:"isDraft"`
@@ -324,7 +358,7 @@ type GroupCalendarEntry struct {
 	UsesInstanceOverflow         bool                  `json:"usesInstanceOverflow"`
 }
 
-func (r *GroupCalendarEntry) fix() {
+func (r *GroupCalendar) fix() {
 	r.Description = fixChars(r.Description)
 	r.Title = fixChars(r.Title)
 	for i := range r.Tags {
@@ -333,8 +367,8 @@ func (r *GroupCalendarEntry) fix() {
 }
 
 type GroupPostsResponse struct {
-	Posts []GroupPostEntry `json:"posts"`
-	Total int              `json:"total"`
+	Posts []GroupPost `json:"posts"`
+	Total int         `json:"total"`
 }
 
 func (r *GroupPostsResponse) fix() {
@@ -343,14 +377,14 @@ func (r *GroupPostsResponse) fix() {
 	}
 }
 
-type GroupPostEntry struct {
+type GroupPost struct {
 	AuthorID   string    `json:"authorId"`
 	CreatedAt  time.Time `json:"createdAt"`
 	EditorID   string    `json:"editorId"`
 	GroupID    string    `json:"groupId"`
 	ID         string    `json:"id"`
-	ImageID    *string   `json:"imageId"`
-	ImageURL   *string   `json:"imageUrl"`
+	ImageID    string    `json:"imageId"`
+	ImageURL   string    `json:"imageUrl"`
 	RoleIDs    []string  `json:"roleIds"`
 	Text       string    `json:"text"`
 	Title      string    `json:"title"`
@@ -358,7 +392,7 @@ type GroupPostEntry struct {
 	Visibility string    `json:"visibility"`
 }
 
-func (r *GroupPostEntry) fix() {
+func (r *GroupPost) fix() {
 	r.Text = fixChars(r.Text)
 	r.Title = fixChars(r.Title)
 }
@@ -447,14 +481,14 @@ type Notification struct {
 	LinkText               string                  `json:"linkText"`
 	LinkTextKey            string                  `json:"linkTextKey"`
 	Message                string                  `json:"message"`
-	MessageKey             *string                 `json:"messageKey"`
+	MessageKey             string                  `json:"messageKey"`
 	ReceiverUserID         string                  `json:"receiverUserId"`
 	RelatedNotificationsID string                  `json:"relatedNotificationsId"`
 	RequireSeen            bool                    `json:"requireSeen"`
 	Responses              []*NotificationResponse `json:"responses"`
 	Seen                   bool                    `json:"seen"`
-	SenderUserID           *string                 `json:"senderUserId"`
-	SenderUsername         *string                 `json:"senderUsername"`
+	SenderUserID           string                  `json:"senderUserId"`
+	SenderUsername         string                  `json:"senderUsername"`
 	Title                  string                  `json:"title"`
 	TitleKey               string                  `json:"titleKey"`
 	Type                   NotificationType        `json:"type"`

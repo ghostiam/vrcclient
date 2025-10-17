@@ -23,7 +23,7 @@ func TestClient(t *testing.T) {
 		t.Skip("TWO_FACTOR_AUTH_COOKIE not set")
 	}
 
-	userUUID, isSetUserUUID := os.LookupEnv("USER_UUID")
+	currentUserUUID, isSetUserUUID := os.LookupEnv("CURRENT_USER_UUID")
 	if !isSetUserUUID {
 		t.Skip("USER_UUID not set")
 	}
@@ -63,7 +63,18 @@ func TestClient(t *testing.T) {
 	user, err := ac.CurrentUser(ctx)
 	require.NoError(t, err)
 	//nolint:testifylint // Hide sensitive data.
-	require.True(t, userUUID == user.ID)
+	require.True(t, currentUserUUID == user.ID)
+
+	userTupperUUID := "usr_c1644b5b-3ca4-45b4-97c6-a2a0de70d469"
+	userTupper, err := ac.User(ctx, userTupperUUID)
+	require.NoError(t, err)
+	require.Equal(t, userTupperUUID, userTupper.ID)
+	t.Log(spew.Sdump(userTupper))
+
+	users, err := ac.UserSearch(ctx, userTupper.DisplayName, 3)
+	require.NoError(t, err)
+	require.NotEmpty(t, users)
+	require.Equal(t, userTupperUUID, users[0].ID, spew.Sdump(users))
 
 	group, err := ac.Group(ctx, groupID)
 	require.NoError(t, err)

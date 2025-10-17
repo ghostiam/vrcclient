@@ -215,6 +215,7 @@ func (c *ClientAuth) CheckAuth(ctx context.Context) (bool, error) {
 
 func (c *ClientAuth) CurrentUser(ctx context.Context) (*User, error) {
 	path := "/auth/user"
+
 	var response User
 	err := c.doRequest(ctx, http.MethodGet, path, nil, http.NoBody, &response)
 	if err != nil {
@@ -224,9 +225,10 @@ func (c *ClientAuth) CurrentUser(ctx context.Context) (*User, error) {
 	return &response, nil
 }
 
-func (c *ClientAuth) Group(ctx context.Context, groupID string) (*GroupResponse, error) {
-	path := "/groups/" + groupID
-	var response GroupResponse
+func (c *ClientAuth) User(ctx context.Context, userID string) (*User, error) {
+	path := "/users/" + userID
+
+	var response User
 	err := c.doRequest(ctx, http.MethodGet, path, nil, http.NoBody, &response)
 	if err != nil {
 		return nil, err
@@ -235,14 +237,42 @@ func (c *ClientAuth) Group(ctx context.Context, groupID string) (*GroupResponse,
 	return &response, nil
 }
 
-func (c *ClientAuth) GroupSearch(ctx context.Context, name string, count int) (GroupSearchResponses, error) {
+func (c *ClientAuth) UserSearch(ctx context.Context, name string, count int) (UserSearchResponse, error) {
+	path := "/users"
+
+	query := make(url.Values)
+	query.Set("search", name)
+	query.Set("n", strconv.Itoa(count))
+
+	var response UserSearchResponse
+	err := c.doRequest(ctx, http.MethodGet, path, query, http.NoBody, &response)
+	if err != nil {
+		return nil, err
+	}
+
+	return response, nil
+}
+
+func (c *ClientAuth) Group(ctx context.Context, groupID string) (*Group, error) {
+	path := "/groups/" + groupID
+
+	var response Group
+	err := c.doRequest(ctx, http.MethodGet, path, nil, http.NoBody, &response)
+	if err != nil {
+		return nil, err
+	}
+
+	return &response, nil
+}
+
+func (c *ClientAuth) GroupSearch(ctx context.Context, name string, count int) (GroupSearchResponse, error) {
 	path := "/groups"
 
 	query := make(url.Values)
 	query.Set("query", name)
 	query.Set("n", strconv.Itoa(count))
 
-	var response GroupSearchResponses
+	var response GroupSearchResponse
 	err := c.doRequest(ctx, http.MethodGet, path, query, http.NoBody, &response)
 	if err != nil {
 		return nil, err
