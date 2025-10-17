@@ -25,12 +25,14 @@ func (e *HTTPError) Error() string {
 type Client struct {
 	client    *http.Client
 	userAgent string
+	baseURL   string
 }
 
 func New(opts ...Option) *Client {
 	c := &Client{
 		client:    &http.Client{Timeout: 15 * time.Second},
 		userAgent: "",
+		baseURL:   "https://api.vrchat.cloud/api/1",
 	}
 
 	for _, opt := range opts {
@@ -95,7 +97,11 @@ func (c *Client) do(req *http.Request, checkStatus bool) (*http.Response, error)
 }
 
 func (c *Client) auth(ctx context.Context, auth UserPass) (string, error) {
-	const u = "https://api.vrchat.cloud/api/1/auth/user"
+	u, err := url.JoinPath(c.baseURL, "/auth/user")
+	if err != nil {
+		return "", fmt.Errorf("join path: %w", err)
+	}
+
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, http.NoBody)
 	if err != nil {
 		return "", fmt.Errorf("request: %w", err)
@@ -129,9 +135,12 @@ func (c *Client) auth(ctx context.Context, auth UserPass) (string, error) {
 }
 
 func (c *Client) auth2fa(ctx context.Context, authCookie, totpCode string) (string, error) {
-	reqBody := `{"code":"` + totpCode + `"}`
+	u, err := url.JoinPath(c.baseURL, "/auth/twofactorauth/totp/verify")
+	if err != nil {
+		return "", fmt.Errorf("join path: %w", err)
+	}
 
-	const u = "https://api.vrchat.cloud/api/1/auth/twofactorauth/totp/verify"
+	reqBody := `{"code":"` + totpCode + `"}`
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, u, strings.NewReader(reqBody))
 	if err != nil {
 		return "", fmt.Errorf("request: %w", err)
@@ -176,7 +185,11 @@ func (c *ClientAuth) GetAuthCookies() (authCookie, twoFACookie string) {
 }
 
 func (c *ClientAuth) CheckAuth(ctx context.Context) (bool, error) {
-	const u = "https://api.vrchat.cloud/api/1/auth"
+	u, err := url.JoinPath(c.c.baseURL, "/auth")
+	if err != nil {
+		return false, fmt.Errorf("join path: %w", err)
+	}
+
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, http.NoBody)
 	if err != nil {
 		return false, fmt.Errorf("request: %w", err)
@@ -195,7 +208,11 @@ func (c *ClientAuth) CheckAuth(ctx context.Context) (bool, error) {
 }
 
 func (c *ClientAuth) CurrentUser(ctx context.Context) (*User, error) {
-	const u = "https://api.vrchat.cloud/api/1/auth/user"
+	u, err := url.JoinPath(c.c.baseURL, "/auth/user")
+	if err != nil {
+		return nil, fmt.Errorf("join path: %w", err)
+	}
+
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, http.NoBody)
 	if err != nil {
 		return nil, fmt.Errorf("request: %w", err)
@@ -213,7 +230,11 @@ func (c *ClientAuth) CurrentUser(ctx context.Context) (*User, error) {
 }
 
 func (c *ClientAuth) Group(ctx context.Context, groupID string) (*GroupResponse, error) {
-	u := "https://api.vrchat.cloud/api/1/groups/" + groupID
+	u, err := url.JoinPath(c.c.baseURL, "/groups/"+groupID)
+	if err != nil {
+		return nil, fmt.Errorf("join path: %w", err)
+	}
+
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, http.NoBody)
 	if err != nil {
 		return nil, fmt.Errorf("request: %w", err)
@@ -231,7 +252,11 @@ func (c *ClientAuth) Group(ctx context.Context, groupID string) (*GroupResponse,
 }
 
 func (c *ClientAuth) GroupSearch(ctx context.Context, name string, count int) ([]*GroupSearchResponse, error) {
-	u := "https://vrchat.com/api/1/groups"
+	u, err := url.JoinPath(c.c.baseURL, "/groups")
+	if err != nil {
+		return nil, fmt.Errorf("join path: %w", err)
+	}
+
 	values := make(url.Values)
 	values.Set("query", name)
 	values.Set("n", strconv.Itoa(count))
@@ -259,7 +284,11 @@ func (c *ClientAuth) GroupSearch(ctx context.Context, name string, count int) ([
 }
 
 func (c *ClientAuth) GroupCalendar(ctx context.Context, groupID string) (*GroupCalendarResponse, error) {
-	u := "https://api.vrchat.cloud/api/1/calendar/" + groupID
+	u, err := url.JoinPath(c.c.baseURL, "/calendar/"+groupID)
+	if err != nil {
+		return nil, fmt.Errorf("join path: %w", err)
+	}
+
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, http.NoBody)
 	if err != nil {
 		return nil, fmt.Errorf("request: %w", err)
@@ -277,7 +306,11 @@ func (c *ClientAuth) GroupCalendar(ctx context.Context, groupID string) (*GroupC
 }
 
 func (c *ClientAuth) GroupPosts(ctx context.Context, groupID string, count, offset int) (*GroupPostsResponse, error) {
-	u := "https://api.vrchat.cloud/api/1/groups/" + groupID + "/posts"
+	u, err := url.JoinPath(c.c.baseURL, "/groups/"+groupID+"/posts")
+	if err != nil {
+		return nil, fmt.Errorf("join path: %w", err)
+	}
+
 	values := make(url.Values)
 	values.Set("n", strconv.Itoa(count))
 	values.Set("offset", strconv.Itoa(offset))
@@ -300,7 +333,11 @@ func (c *ClientAuth) GroupPosts(ctx context.Context, groupID string, count, offs
 }
 
 func (c *ClientAuth) Notifications(ctx context.Context) ([]*Notification, error) {
-	u := "https://api.vrchat.cloud/api/1/notifications"
+	u, err := url.JoinPath(c.c.baseURL, "/notifications")
+	if err != nil {
+		return nil, fmt.Errorf("join path: %w", err)
+	}
+
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, http.NoBody)
 	if err != nil {
 		return nil, fmt.Errorf("request: %w", err)
@@ -320,7 +357,11 @@ func (c *ClientAuth) Notifications(ctx context.Context) ([]*Notification, error)
 }
 
 func (c *ClientAuth) DeleteNotification(ctx context.Context, notificationID string) error {
-	u := "https://api.vrchat.cloud/api/1/notifications/" + notificationID + "/respond"
+	u, err := url.JoinPath(c.c.baseURL, "/notifications/"+notificationID+"/respond")
+	if err != nil {
+		return fmt.Errorf("join path: %w", err)
+	}
+
 	const data = `{"responseType":"delete","responseData":""}`
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, u, strings.NewReader(data))
 	if err != nil {
@@ -339,7 +380,11 @@ func (c *ClientAuth) DeleteNotification(ctx context.Context, notificationID stri
 }
 
 func (c *ClientAuth) ClearNotification(ctx context.Context) error {
-	u := "https://api.vrchat.cloud/api/1/notifications"
+	u, err := url.JoinPath(c.c.baseURL, "/notifications")
+	if err != nil {
+		return fmt.Errorf("join path: %w", err)
+	}
+
 	req, err := http.NewRequestWithContext(ctx, http.MethodDelete, u, http.NoBody)
 	if err != nil {
 		return fmt.Errorf("request: %w", err)
